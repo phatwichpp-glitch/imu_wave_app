@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import io
 import os
-import glob
 from typing import Any, Dict, List, Optional
 
 import numpy as np
@@ -27,62 +26,16 @@ import matplotlib.pyplot as plt
 
 # ─── Thai font helpers (shared by matplotlib + ReportLab) ─────────────────────
 
-def _find_thai_font_path() -> str:
-    candidates = [
-        "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
-        "/usr/share/fonts/truetype/tlwg/Garuda.ttf",
-        "/usr/share/fonts/truetype/tlwg/Loma.ttf",
-        "/usr/share/fonts/truetype/tlwg/Sarabun.ttf",
-        "/usr/share/fonts/truetype/thai-tlwg/Garuda.ttf",
-    ]
-    for p in candidates:
-        if os.path.exists(p):
-            return p
-    for pattern in [
-        "/usr/share/fonts/**/NotoSansThai*.ttf",
-        "/usr/share/fonts/**/Garuda*.ttf",
-        "/usr/share/fonts/**/Sarabun*.ttf",
-        "/usr/share/fonts/**/*Thai*.ttf",
-    ]:
-        matches = glob.glob(pattern, recursive=True)
-        if matches:
-            return matches[0]
-    return ""
-
-
-THAI_FONT_PATH = _find_thai_font_path()
-_THAI_RL_NAME  = "NotoThai"   # ReportLab registration name
-
-
-def _apply_matplotlib_thai_font() -> None:
-    if not THAI_FONT_PATH:
-        return
-    import matplotlib.font_manager as fm
-    fm.fontManager.addfont(THAI_FONT_PATH)
-    prop = fm.FontProperties(fname=THAI_FONT_PATH)
-    plt.rcParams["font.family"]        = prop.get_name()
-    plt.rcParams["axes.unicode_minus"] = False
-
-
-_apply_matplotlib_thai_font()
+# Use DejaVu Sans for matplotlib (always available, no external font needed)
+THAI_FONT_PATH = ""  # no Thai font needed - UI is English only
+matplotlib.rcParams["font.family"]        = "DejaVu Sans"
+matplotlib.rcParams["axes.unicode_minus"] = False
+plt.rcParams["font.family"]               = "DejaVu Sans"
+plt.rcParams["axes.unicode_minus"]        = False
 
 
 def _register_rl_thai_font() -> str:
-    """Register NotoSansThai with ReportLab and return the font name to use."""
-    from reportlab.pdfbase import pdfmetrics
-    from reportlab.pdfbase.ttfonts import TTFont
-    global _THAI_RL_NAME
-    try:
-        pdfmetrics.getFont(_THAI_RL_NAME)
-        return _THAI_RL_NAME
-    except Exception:
-        pass
-    if THAI_FONT_PATH and os.path.exists(THAI_FONT_PATH):
-        try:
-            pdfmetrics.registerFont(TTFont(_THAI_RL_NAME, THAI_FONT_PATH))
-            return _THAI_RL_NAME
-        except Exception:
-            pass
+    """Return Helvetica — PDF uses standard fonts, no Thai needed."""
     return "Helvetica"
 
 

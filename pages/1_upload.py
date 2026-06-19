@@ -25,10 +25,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 # ── Thai font re-apply (process-global but be defensive) ──────────────────────
-_font = st.session_state.get("_thai_font_family", "")
-if _font:
-    plt.rcParams["font.family"]        = _font
-    plt.rcParams["axes.unicode_minus"] = False
+import matplotlib
+matplotlib.rcParams["font.family"]        = "DejaVu Sans"
+matplotlib.rcParams["axes.unicode_minus"] = False
+plt.rcParams["font.family"]               = "DejaVu Sans"
+plt.rcParams["axes.unicode_minus"]        = False
 
 st.title("📁 Data Upload & Preview")
 

@@ -1,17 +1,12 @@
 """
 app.py — Entry point for the IMU Buoy Wave Height Analysis application.
-Streamlit multi-page app using st.navigation.
-
-All global analysis parameters are controlled from the sidebar and stored in
-st.session_state so every page can read them without importing app.py.
 """
 
 from __future__ import annotations
 
-import glob
-import os
-
 import streamlit as st
+import matplotlib
+import matplotlib.pyplot as plt
 
 st.set_page_config(
     page_title="IMU Buoy — Wave Height Analysis",
@@ -20,59 +15,18 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-
-# ─── Thai font (process-global, cached once) ──────────────────────────────────
-
+# ─── Matplotlib font: force DejaVu Sans (always available, full ASCII/Latin) ──
 @st.cache_resource
-def _setup_thai_font() -> str:
-    """
-    Locate a Thai-capable TTF installed via packages.txt and register it
-    globally with matplotlib.  Returns the resolved font-family name.
-    """
-    import matplotlib
-    import matplotlib.font_manager as fm
-    import matplotlib.pyplot as plt
+def _setup_matplotlib() -> None:
+    matplotlib.rcParams["font.family"]        = "DejaVu Sans"
+    matplotlib.rcParams["axes.unicode_minus"] = False
+    plt.rcParams["font.family"]               = "DejaVu Sans"
+    plt.rcParams["axes.unicode_minus"]        = False
 
-    candidates = [
-        "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
-        "/usr/share/fonts/truetype/tlwg/Garuda.ttf",
-        "/usr/share/fonts/truetype/tlwg/Loma.ttf",
-        "/usr/share/fonts/truetype/tlwg/Sarabun.ttf",
-        "/usr/share/fonts/truetype/thai-tlwg/Garuda.ttf",
-    ]
-    found = next((p for p in candidates if os.path.exists(p)), None)
-    if not found:
-        for pat in ["/usr/share/fonts/**/NotoSansThai*.ttf",
-                    "/usr/share/fonts/**/Garuda*.ttf",
-                    "/usr/share/fonts/**/*Thai*.ttf"]:
-            hits = glob.glob(pat, recursive=True)
-            if hits:
-                found = hits[0]
-                break
-
-    if found:
-        fm.fontManager.addfont(found)
-        prop = fm.FontProperties(fname=found)
-        name = prop.get_name()
-        plt.rcParams["font.family"]        = name
-        matplotlib.rcParams["font.family"] = name
-        plt.rcParams["axes.unicode_minus"] = False
-        return name
-    return ""
-
-
-_thai_font = _setup_thai_font()
-st.session_state["_thai_font_family"] = _thai_font
-if not _thai_font:
-    st.sidebar.warning(
-        "No Thai font found — charts may show boxes instead of Thai characters.\n\n"
-        "Ensure `packages.txt` contains `fonts-thai-tlwg` and `fonts-noto-core`, "
-        "then reboot the app in Streamlit Cloud."
-    )
-
+_setup_matplotlib()
+st.session_state["_thai_font_family"] = "DejaVu Sans"
 
 # ─── Sidebar — Global Settings ────────────────────────────────────────────────
-
 with st.sidebar:
     st.markdown("## 🌊 Wave Analysis Settings")
     st.markdown("---")
@@ -93,7 +47,7 @@ with st.sidebar:
     hp_cutoff = st.number_input(
         "High-pass cutoff (Hz)",
         min_value=0.01, max_value=0.5, value=0.05, step=0.01, format="%.3f",
-        help="Lower bound of the wave frequency band; also used for displacement drift removal.",
+        help="Lower bound of the wave frequency band.",
     )
     lp_cutoff = st.number_input(
         "Low-pass cutoff (Hz)",
@@ -103,7 +57,7 @@ with st.sidebar:
     filter_order = st.select_slider(
         "Butterworth filter order",
         options=[2, 4, 6, 8], value=4,
-        help="Higher order = sharper roll-off, but more ringing on short epochs.",
+        help="Higher order = sharper roll-off.",
     )
 
     nyquist = fs / 2.0
@@ -121,25 +75,24 @@ with st.sidebar:
     jonswap_gamma = st.number_input(
         "JONSWAP gamma (peak enhancement)",
         min_value=1.0, max_value=7.0, value=3.3, step=0.1, format="%.1f",
-        help="Peak enhancement factor for JONSWAP overlay. Typical swell: 1-2; wind sea: 3.3.",
+        help="Peak enhancement factor for JONSWAP overlay.",
     )
 
     st.markdown("### ⚙️ Processing Options")
     use_tilt_correction = st.toggle(
-        "Tilt correction",
-        value=True,
+        "Tilt correction", value=True,
         help="Apply complementary-filter tilt correction before integration.",
     )
     spike_threshold = st.number_input(
         "Spike z-score threshold",
         min_value=2.0, max_value=20.0, value=5.0, step=0.5, format="%.1f",
-        help="Samples with |z-score| above this value are flagged as spikes in QC.",
+        help="Samples with |z-score| above this value are flagged as spikes.",
     )
 
     st.markdown("---")
     st.caption("IMU Buoy (9-axis)  |  Significant Wave Height (Hs)")
 
-# ─── Persist all settings to session_state ────────────────────────────────────
+# ─── Persist all settings ─────────────────────────────────────────────────────
 st.session_state.update({
     "fs":                  float(fs),
     "epoch_sec":           int(epoch_sec),

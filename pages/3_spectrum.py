@@ -20,10 +20,11 @@ from matplotlib.colors import LogNorm
 from core.signal_proc import compute_spectrogram
 from core.wave_methods import jonswap_spectrum
 
-_font = st.session_state.get("_thai_font_family", "")
-if _font:
-    plt.rcParams["font.family"]        = _font
-    plt.rcParams["axes.unicode_minus"] = False
+import matplotlib
+matplotlib.rcParams["font.family"]        = "DejaVu Sans"
+matplotlib.rcParams["axes.unicode_minus"] = False
+plt.rcParams["font.family"]               = "DejaVu Sans"
+plt.rcParams["axes.unicode_minus"]        = False
 
 st.title("📊 Spectral Analysis")
 
